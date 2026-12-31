@@ -28,6 +28,7 @@ jobs:
           brew tap crosswind-labs/tap "file://$GITHUB_WORKSPACE"
           cmp Formula/tailpack.rb "$(brew --repository crosswind-labs/tap)/Formula/tailpack.rb"
           formula=crosswind-labs/tap/tailpack
+          brew trust --formula "$formula"
           brew style --formula "$formula"
           brew audit --strict --formula --os=all --arch=all "$formula"
           brew fetch --formula --all-platforms "$formula"
