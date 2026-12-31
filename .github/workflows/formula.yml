@@ -1,0 +1,37 @@
+name: Check Tailpack formula
+on:
+  pull_request:
+    branches: [dev, main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  formula:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+      HOMEBREW_DEVELOPER: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify all archives and test the Linux install
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew tap crosswind-labs/tap "file://$GITHUB_WORKSPACE"
+          cmp Formula/tailpack.rb "$(brew --repository crosswind-labs/tap)/Formula/tailpack.rb"
+          formula=crosswind-labs/tap/tailpack
+          brew trust --formula "$formula"
+          brew style --formula "$formula"
+          brew audit --strict --formula --os=all --arch=all "$formula"
+          brew fetch --formula --all-platforms "$formula"
+          brew install "$formula"
+          brew test "$formula"
+          tailpack --version
